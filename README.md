@@ -6,3 +6,14 @@ Run .\build.ps1 from PowerShell on 64-bit Windows with the .NET Framework 4.x C#
 Start with Windows is optional. Auto-clean is off on launch and must be explicitly enabled and confirmed. Cleanup may temporarily slow affected apps and does not increase RAM speed.
 
 v1.2: themed About panel, readable threshold numbers, and original red icon. Private preview; no public release.
+
+## Screenshots
+
+| Light mode | Dark mode |
+| :---: | :---: |
+| ![NeatRAM v1.2 in Light mode](NeatRAM-Light.png) | ![NeatRAM v1.2 in Dark mode](NeatRAM-Dark.png) |
+
+| Settings (Dark mode) | About (Dark mode) |
+| :---: | :---: |
+| ![Settings with the RAM threshold value in white](NeatRAM-Dark-Settings.png) | ![NeatRAM About panel in Dark mode](NeatRAM-Dark-About.png) |
+
