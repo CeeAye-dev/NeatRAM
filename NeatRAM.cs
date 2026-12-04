@@ -1,4 +1,6 @@
-﻿using System;
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Clarence Apat
+using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -67,7 +69,7 @@ internal sealed class NeatForm : Form {
  readonly Button clean,theme,settings;
  readonly System.Windows.Forms.Timer monitor;
  bool dark, busy, confirming, autoArmed, showDetails=true; Func<DialogResult> testConsent=null; int threshold=80; readonly AutoGate autoGate=new AutoGate();
- CheckBox autoSwitch, resultSwitch, startupSwitch; Button aboutButton; Panel aboutPanel; Label aboutAuthor,aboutVersion; Button aboutBack,licenseButton; const string PreviewLicense="NeatRAM Private Preview License (Draft)\r\nCopyright (c) 2026 Clarence Apat.\r\n\r\nYou may run this build for personal testing or authorized internal evaluation. You may not redistribute, sell, or include it in another product without written permission, except as allowed by applicable law.\r\n\r\nThis preview is provided as is, without warranty to the extent permitted by law. Keep backups and save work before testing cleanup. Any separate third-party notices continue to apply."; bool mockedStartup, resettingStartup; int mainHeight; NumericUpDown thresholdInput; Label autoTarget;
+ CheckBox autoSwitch, resultSwitch, startupSwitch; Button aboutButton; Panel aboutPanel; Label aboutAuthor,aboutVersion; Button aboutBack,licenseButton; const string AppLicense="MIT License\r\n\r\nCopyright (c) 2026 Clarence Apat\r\n\r\nPermission is hereby granted, free of charge, to any person obtaining a copy\r\nof this software and associated documentation files (the \"Software\"), to deal\r\nin the Software without restriction, including without limitation the rights\r\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\ncopies of the Software, and to permit persons to whom the Software is\r\nfurnished to do so, subject to the following conditions:\r\n\r\nThe above copyright notice and this permission notice shall be included in all\r\ncopies or substantial portions of the Software.\r\n\r\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\nSOFTWARE.\r\n"; bool mockedStartup, resettingStartup; int mainHeight; NumericUpDown thresholdInput; Label autoTarget;
  readonly bool testMode;
  string PreferencePath(){return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NeatRAM-Preview","preferences-v1.txt");}
  void LoadPreferences(){
@@ -459,7 +461,7 @@ internal sealed class NeatForm : Form {
   LabelAt(aboutPanel,"Make more RAM available right away for other apps.",13,243,254,42,8.5F,false);
   LabelAt(aboutPanel,"Auto-clean runs only after you turn it on and confirm your threshold.",13,291,254,30,8.5F,false);
     licenseButton=ButtonAt("License",13,329,84,30);aboutPanel.Controls.Add(licenseButton);
-  licenseButton.Click+=delegate{MessageBox.Show(this,PreviewLicense,"NeatRAM License",MessageBoxButtons.OK,MessageBoxIcon.Information);};
+  licenseButton.Click+=delegate{MessageBox.Show(this,AppLicense,"NeatRAM License",MessageBoxButtons.OK,MessageBoxIcon.Information);};
  
   aboutBack=ButtonAt("Back to Settings",107,329,160,30);aboutPanel.Controls.Add(aboutBack);aboutBack.Click+=delegate{ShowAbout(false);};
    MountLazyPanel(aboutPanel); PaintTheme();
