@@ -1,0 +1,7 @@
+dist/
+*.exe
+*.pdb
+*.user
+*.log
+.env*
+preferences*.txt

@@ -1,0 +1,8 @@
+# NeatRAM
+Portable 64-bit Windows memory monitor and working-set utility by Clarence Apat.
+
+Run .\build.ps1 from PowerShell on 64-bit Windows with the .NET Framework 4.x C# compiler. Open dist\NeatRAM-v1.2.exe. No installer or third-party packages are required.
+
+Start with Windows is optional. Auto-clean is off on launch and must be explicitly enabled and confirmed. Cleanup may temporarily slow affected apps and does not increase RAM speed.
+
+v1.2: themed About panel, readable threshold numbers, and original red icon. Private preview; no public release.
