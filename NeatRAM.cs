@@ -68,7 +68,7 @@ internal sealed class NeatForm : Form {
  readonly ComboBox apps;
  readonly Button clean,theme,settings;
  readonly System.Windows.Forms.Timer monitor;
- bool dark, busy, confirming, autoArmed, showDetails=true; Func<DialogResult> testConsent=null; int threshold=80; readonly AutoGate autoGate=new AutoGate();
+ bool exitRequested, dark, busy, confirming, autoArmed, showDetails=true; Func<DialogResult> testConsent=null; int threshold=80; readonly AutoGate autoGate=new AutoGate();
  CheckBox autoSwitch, resultSwitch, startupSwitch; Button aboutButton; Panel aboutPanel; Label aboutAuthor,aboutVersion; Button aboutBack,licenseButton; const string AppLicense="MIT License\r\n\r\nCopyright (c) 2026 Clarence Apat\r\n\r\nPermission is hereby granted, free of charge, to any person obtaining a copy\r\nof this software and associated documentation files (the \"Software\"), to deal\r\nin the Software without restriction, including without limitation the rights\r\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\ncopies of the Software, and to permit persons to whom the Software is\r\nfurnished to do so, subject to the following conditions:\r\n\r\nThe above copyright notice and this permission notice shall be included in all\r\ncopies or substantial portions of the Software.\r\n\r\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\nSOFTWARE.\r\n"; bool mockedStartup, resettingStartup; int mainHeight; NumericUpDown thresholdInput; Label autoTarget;
  readonly bool testMode;
  string PreferencePath(){return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NeatRAM-Preview","preferences-v1.txt");}
@@ -119,7 +119,7 @@ internal sealed class NeatForm : Form {
   clean=ButtonAt("Clean RAM",13,261,254,35);clean.Font=new Font(Font,FontStyle.Bold);
   clean.Click+=delegate{RequestClean();};clean.Enabled=false;
   result=LabelAt(this,"Select an app to begin.",13,305,254,34,8.25F,false);
-  versionFooter=LabelAt(this,"v1.2",13,342,254,15,7.5F,false);versionFooter.TextAlign=ContentAlignment.MiddleCenter;
+  versionFooter=LabelAt(this,"v1.3",13,342,254,15,7.5F,false);versionFooter.TextAlign=ContentAlignment.MiddleCenter;
   theme=CaptionButton("Switch light or dark theme",150,0);
   settings=CaptionButton("Settings",180,1);
   mini=CaptionButton("Minimize",210,2);mini.Click+=delegate{WindowState=FormWindowState.Minimized;};
@@ -134,7 +134,17 @@ internal sealed class NeatForm : Form {
   };
   InitializeTray();Shown+=delegate{ReadRAM();tray.Visible=true;};
   monitor=new System.Windows.Forms.Timer(){Interval=2000}; monitor.Tick+=delegate{bool foreground=Visible&&WindowState!=FormWindowState.Minimized; ReadRAM(foreground,true); if(checkHandle!=IntPtr.Zero)Follow();}; monitor.Start(); Resize+=delegate{if(WindowState==FormWindowState.Minimized){monitor.Interval=6000;}else{monitor.Interval=2000;ReadRAM();}};
-  FormClosing+=delegate(object o,FormClosingEventArgs e){if(busy)e.Cancel=true;};
+  FormClosing+=delegate(object o,FormClosingEventArgs e){
+    if(e.CloseReason!=CloseReason.UserClosing)return;
+    if(!exitRequested && ReadStartup()){
+     e.Cancel=true;Hide();return;
+    }
+    if(busy)e.Cancel=true;
+   };
+   VisibleChanged+=delegate{
+    if(!Visible||WindowState==FormWindowState.Minimized)monitor.Interval=6000;
+    else{monitor.Interval=2000;ReadRAM();}
+   };
   FormClosed+=delegate{monitor.Dispose();ReleaseFollow();if(tray!=null){tray.Visible=false;tray.Dispose();}if(trayMenu!=null)trayMenu.Dispose();if(trayNumber!=null)trayNumber.Dispose();if(appIcon!=null)appIcon.Dispose();};
   PaintTheme();
  }
@@ -220,7 +230,7 @@ internal sealed class NeatForm : Form {
  void InitializeTray(){
   trayMenu=new ContextMenuStrip();
   trayMenu.Items.Add("Open NeatRAM",null,delegate{RestoreFromTray();});
-  trayMenu.Items.Add("Exit NeatRAM",null,delegate{Close();});
+  trayMenu.Items.Add("Exit NeatRAM",null,delegate{exitRequested=true;try{Close();}finally{exitRequested=false;}});
   tray=new NotifyIcon(){Icon=appIcon??SystemIcons.Application,Text="NeatRAM - reading physical memory",ContextMenuStrip=trayMenu};
   tray.MouseClick+=delegate(object o,MouseEventArgs e){if(e.Button==MouseButtons.Left)RestoreFromTray();};
  }
@@ -438,7 +448,7 @@ internal sealed class NeatForm : Form {
 
 
    
-    startupSwitch=AddToggle("Start with Windows","Open in the tray when you sign in.",215,ReadStartup());
+    startupSwitch=AddToggle("Start with Windows","Sign in to tray. X keeps it running.",215,ReadStartup());
   startupSwitch.CheckedChanged+=StartupChanged;
   backButton=ButtonAt("Back to NeatRAM",13,264,254,30);settingsPanel.Controls.Add(backButton);backButton.Click+=delegate{ShowSettings();};
 
