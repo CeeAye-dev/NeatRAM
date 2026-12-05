@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+﻿// SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Clarence Apat
 using System;
 using System.Diagnostics;
@@ -68,21 +68,21 @@ internal sealed class NeatForm : Form {
  readonly ComboBox apps;
  readonly Button clean,theme,settings;
  readonly System.Windows.Forms.Timer monitor;
- bool exitRequested, dark, busy, confirming, autoArmed, showDetails=true; Func<DialogResult> testConsent=null; int threshold=80; readonly AutoGate autoGate=new AutoGate();
- CheckBox autoSwitch, resultSwitch, startupSwitch; Button aboutButton; Panel aboutPanel; Label aboutAuthor,aboutVersion; Button aboutBack,licenseButton; const string AppLicense="MIT License\r\n\r\nCopyright (c) 2026 Clarence Apat\r\n\r\nPermission is hereby granted, free of charge, to any person obtaining a copy\r\nof this software and associated documentation files (the \"Software\"), to deal\r\nin the Software without restriction, including without limitation the rights\r\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\ncopies of the Software, and to permit persons to whom the Software is\r\nfurnished to do so, subject to the following conditions:\r\n\r\nThe above copyright notice and this permission notice shall be included in all\r\ncopies or substantial portions of the Software.\r\n\r\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\nSOFTWARE.\r\n"; bool mockedStartup, resettingStartup; int mainHeight; NumericUpDown thresholdInput; Label autoTarget;
+ bool exitRequested, dark, busy, confirming, autoArmed, showDetails=true, confirmManual=true, resettingManualConsent; Func<DialogResult> testConsent=null; int threshold=80; readonly AutoGate autoGate=new AutoGate();
+ CheckBox autoSwitch, resultSwitch, startupSwitch, confirmManualSwitch; Button aboutButton; Panel aboutPanel; Label aboutAuthor,aboutVersion; Button aboutBack,licenseButton; const string AppLicense="MIT License\r\n\r\nCopyright (c) 2026 Clarence Apat\r\n\r\nPermission is hereby granted, free of charge, to any person obtaining a copy\r\nof this software and associated documentation files (the \"Software\"), to deal\r\nin the Software without restriction, including without limitation the rights\r\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\ncopies of the Software, and to permit persons to whom the Software is\r\nfurnished to do so, subject to the following conditions:\r\n\r\nThe above copyright notice and this permission notice shall be included in all\r\ncopies or substantial portions of the Software.\r\n\r\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\nSOFTWARE.\r\n"; bool mockedStartup, resettingStartup; int mainHeight; NumericUpDown thresholdInput; Label autoTarget;
  readonly bool testMode;
  string PreferencePath(){return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"NeatRAM-Preview","preferences-v1.txt");}
  void LoadPreferences(){
   if(testMode)return;
   try{foreach(var line in File.ReadAllLines(PreferencePath())){
-   if(line=="dark=1")dark=true;if(line=="showDetails=0")showDetails=false;int value;if(line.StartsWith("threshold=",StringComparison.Ordinal)&&int.TryParse(line.Substring(10),out value)&&value>=60&&value<=90)threshold=value;
+   if(line=="dark=1")dark=true;if(line=="showDetails=0")showDetails=false;if(line=="confirmManual=0")confirmManual=false;int value;if(line.StartsWith("threshold=",StringComparison.Ordinal)&&int.TryParse(line.Substring(10),out value)&&value>=60&&value<=90)threshold=value;
   }}catch(IOException){}catch(UnauthorizedAccessException){}
  }
  void SavePreferences(){
   if(testMode)return;
   try{
    var file=PreferencePath();Directory.CreateDirectory(Path.GetDirectoryName(file));
-   File.WriteAllLines(file,new[]{"dark="+(dark?"1":"0"),"threshold="+threshold,"showDetails="+(showDetails?"1":"0")});
+   File.WriteAllLines(file,new[]{"dark="+(dark?"1":"0"),"threshold="+threshold,"showDetails="+(showDetails?"1":"0"),"confirmManual="+(confirmManual?"1":"0")});
   }catch(IOException){}catch(UnauthorizedAccessException){}
  }
  IntPtr checkHandle=IntPtr.Zero;
@@ -119,7 +119,7 @@ internal sealed class NeatForm : Form {
   clean=ButtonAt("Clean RAM",13,261,254,35);clean.Font=new Font(Font,FontStyle.Bold);
   clean.Click+=delegate{RequestClean();};clean.Enabled=false;
   result=LabelAt(this,"Select an app to begin.",13,305,254,34,8.25F,false);
-  versionFooter=LabelAt(this,"v1.3",13,342,254,15,7.5F,false);versionFooter.TextAlign=ContentAlignment.MiddleCenter;
+  versionFooter=LabelAt(this,"v1.4",13,342,254,15,7.5F,false);versionFooter.TextAlign=ContentAlignment.MiddleCenter;
   theme=CaptionButton("Switch light or dark theme",150,0);
   settings=CaptionButton("Settings",180,1);
   mini=CaptionButton("Minimize",210,2);mini.Click+=delegate{WindowState=FormWindowState.Minimized;};
@@ -206,7 +206,7 @@ internal sealed class NeatForm : Form {
   foreach(var l in new[]{metric,hint,result,versionFooter})l.ForeColor=muted;
   foreach(var b in new[]{theme,settings,mini,exitButton}){b.BackColor=baseColor;b.ForeColor=Ink();b.FlatAppearance.BorderColor=line;b.Invalidate();}
   foreach(var b in new[]{theme,settings,mini,exitButton})b.FlatAppearance.BorderSize=0;
-   if(settingsPanel!=null){backButton.BackColor=baseColor;backButton.ForeColor=Ink();backButton.FlatAppearance.BorderColor=line;foreach(var b in new[]{autoSwitch,resultSwitch,startupSwitch})PaintSwitch(b);} exitButton.FlatAppearance.MouseOverBackColor=dark?Color.FromArgb(78,35,45):Color.FromArgb(250,227,233);
+   if(settingsPanel!=null){backButton.BackColor=baseColor;backButton.ForeColor=Ink();backButton.FlatAppearance.BorderColor=line;foreach(var b in new[]{autoSwitch,resultSwitch,startupSwitch,confirmManualSwitch})PaintSwitch(b);} exitButton.FlatAppearance.MouseOverBackColor=dark?Color.FromArgb(78,35,45):Color.FromArgb(250,227,233);
   apps.BackColor=baseColor;apps.ForeColor=Ink();
   clean.BackColor=Color.FromArgb(199,29,59);clean.ForeColor=Color.White;clean.FlatAppearance.BorderSize=0;
  }
@@ -341,11 +341,34 @@ internal sealed class NeatForm : Form {
   else if(apps.SelectedIndex<0)result.Text="Select an app to begin.";
  }
  void EnableClean(){clean.Enabled=!busy&&apps.SelectedItem is Choice;}
+ void ManualConsentChanged(object sender,EventArgs args){
+  if(resettingManualConsent)return;
+  if(confirmManualSwitch.Checked){
+   confirming=true;
+   DialogResult decision=DialogResult.Cancel;
+   try{
+    decision=testMode?(testConsent==null?DialogResult.Cancel:testConsent()):MessageBox.Show(this,
+      "Skip future Clean RAM alerts?\r\n\r\nI understand that Clean RAM will start immediately for the selected app or All open apps. Apps stay open, but they may briefly slow down.\r\n\r\nYou can turn alerts back on in Settings. Auto-clean still has its own confirmation.",
+      "Skip cleanup confirmation",MessageBoxButtons.OKCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2);
+   }finally{confirming=false;}
+   if(decision!=DialogResult.OK){
+    resettingManualConsent=true;
+    try{confirmManualSwitch.Checked=false;}
+    finally{resettingManualConsent=false;}
+   }
+  }
+  confirmManual=!confirmManualSwitch.Checked;
+  PaintSwitch(confirmManualSwitch);SavePreferences();
+ }
+ bool ConfirmManual(string message,string title){
+  if(!confirmManual)return true;
+  confirming=true;
+  try{return (testMode?(testConsent==null?DialogResult.Cancel:testConsent()):MessageBox.Show(this,message,title,MessageBoxButtons.OKCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2))==DialogResult.OK;}
+  finally{confirming=false;}
+ }
  void RequestClean(){
   var a=apps.SelectedItem as Choice;if(a==null||busy)return; if(a.Id==0){RequestBatch();return;}
-    confirming=true;
-  try{if(MessageBox.Show(this,"Trim RAM for "+a.Name+" only? The app stays open but may briefly slow down.","Clean RAM",MessageBoxButtons.OKCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.OK)return;}
-  finally{confirming=false;}
+  if(!ConfirmManual("Trim RAM for "+a.Name+" only? The app stays open but may briefly slow down.","Clean RAM"))return;
   busy=true;EnableClean();
   try{
    ReleaseFollow();var d=CleanOne(a);
@@ -383,7 +406,7 @@ internal sealed class NeatForm : Form {
   if(targets.Count==0){result.Text="No eligible open apps.";return;}
   busy=true;EnableClean();apps.Enabled=false;
   try{
-   if(MessageBox.Show(this,"Trim RAM for "+targets.Count+" listed open apps? Apps stay open but may briefly slow down. Windows services and protected apps are skipped.","Clean RAM - All open apps",MessageBoxButtons.OKCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.OK)return;
+   if(!ConfirmManual("Trim RAM for "+targets.Count+" listed open apps? Apps stay open but may briefly slow down. Windows services and protected apps are skipped.","Clean RAM - All open apps"))return;
    ReleaseFollow();result.Text="Trimming listed apps...";
    var stats=await System.Threading.Tasks.Task.Run(()=>TrimBatch(targets,StillAnOpenApp));
    result.Text=stats.Done+" trimmed, "+stats.Skipped+" skipped. "+(showDetails&&stats.Done>0?Summary(stats.Before,stats.After)+" immediately.":"");
@@ -425,7 +448,7 @@ internal sealed class NeatForm : Form {
  }
  void EnsureSettings(){
    if(settingsPanel!=null)return;
-  settingsPanel=new Panel(){Location=new Point(0,43),Size=new Size(280,304),Visible=false};
+  settingsPanel=new Panel(){Location=new Point(0,43),Size=new Size(280,358),Visible=false};
 
   LabelAt(settingsPanel,"Settings",13,10,180,27,13,true);
   aboutButton=ButtonAt("About",194,10,73,27);settingsPanel.Controls.Add(aboutButton);aboutButton.Click+=delegate{ShowAbout(true);};
@@ -436,6 +459,8 @@ internal sealed class NeatForm : Form {
   autoTarget=LabelAt(settingsPanel,"Target: All eligible open apps",13,128,254,20,8.5F,true);
   autoTarget.AutoEllipsis=true;
   thresholdInput.ValueChanged+=delegate{threshold=(int)thresholdInput.Value;SavePreferences();};
+  confirmManualSwitch=AddToggle("Skip cleanup confirmation","Manual Clean RAM starts right away.",211,!confirmManual);
+  confirmManualSwitch.CheckedChanged+=ManualConsentChanged;
   resultSwitch=AddToggle("Show cleanup results","Show before-and-after details.",156,showDetails);
    
   autoSwitch.CheckedChanged+=AutoSwitchChanged;
@@ -448,9 +473,9 @@ internal sealed class NeatForm : Form {
 
 
    
-    startupSwitch=AddToggle("Start with Windows","Sign in to tray. X keeps it running.",215,ReadStartup());
+    startupSwitch=AddToggle("Start with Windows","Sign in to tray. X keeps it running.",267,ReadStartup());
   startupSwitch.CheckedChanged+=StartupChanged;
-  backButton=ButtonAt("Back to NeatRAM",13,264,254,30);settingsPanel.Controls.Add(backButton);backButton.Click+=delegate{ShowSettings();};
+  backButton=ButtonAt("Back to NeatRAM",13,318,254,30);settingsPanel.Controls.Add(backButton);backButton.Click+=delegate{ShowSettings();};
 
    MountLazyPanel(settingsPanel);
    PaintTheme();
@@ -463,7 +488,7 @@ internal sealed class NeatForm : Form {
   var mark=new Panel(){Location=new Point(14,46),Size=new Size(35,35)};
   mark.Paint+=delegate(object o,PaintEventArgs e){if(appIcon!=null)e.Graphics.DrawIcon(appIcon,new Rectangle(0,0,mark.Width,mark.Height));};aboutPanel.Controls.Add(mark);
   LabelAt(aboutPanel,"NeatRAM",59,44,204,24,14,true);
-  aboutVersion=LabelAt(aboutPanel,"Version 1.2 \u2022 Windows 64-bit",59,69,204,34,8.5F,false);
+  aboutVersion=LabelAt(aboutPanel,"Version 1.4 \u2022 Windows 64-bit",59,69,204,34,8.5F,false);
   aboutAuthor=LabelAt(aboutPanel,"Author: Clarence Apat",59,103,204,20,9,true);
   LabelAt(aboutPanel,"What it does",13,134,254,20,10,true);
     LabelAt(aboutPanel,"See live RAM usage in the system tray.\r\nClick Clean RAM to free up memory without closing your apps.",13,155,254,60,8.5F,false).Name="WhatItDoesCopy";
